@@ -1,0 +1,3362 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>AİLE RİNGİ - Aile Dövüş Oyunu</title>
+  <style>
+    /* =========================================================
+       GENEL SIFIRLAMA & MOBİL YATAY DÜZEN TEMEL STİLLERİ
+       ========================================================= */
+    :root {
+      --bg-dark: #0f1224;
+      --bg-panel: #191e3a;
+      --bg-card: #22294d;
+      --gold: #fbbf24;
+      --gold-dark: #d97706;
+      --crimson: #ef4444;
+      --crimson-dark: #b91c1c;
+      --emerald: #10b981;
+      --sky: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.14);
+      --dpad-scale: 1.18;
+      --action-scale: 1.05;
+      --ctrl-opacity: 0.88;
+      --ctrl-bottom: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: none;
+    }
+
+    /* =========================================================
+       DİKEY EKRAN UYARI KATMANI (YATAY ÇEVİR)
+       ========================================================= */
+    #portrait-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #1e2448 0%, #0b0d1b 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 16px;
+    }
+
+    @media (orientation: portrait) {
+      body:not(.bypass-portrait) #portrait-overlay {
+        display: flex;
+      }
+    }
+
+    .rotate-icon {
+      width: 72px;
+      height: 72px;
+      animation: rotatePhone 2s ease-in-out infinite;
+      color: var(--gold);
+    }
+
+    @keyframes rotatePhone {
+      0%, 15% { transform: rotate(0deg); }
+      50%, 70% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    #portrait-overlay h2 {
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--gold);
+    }
+
+    #portrait-overlay p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 280px;
+    }
+
+    /* =========================================================
+       ORTAK BUTON & EKRAN STİLLERİ
+       ========================================================= */
+    .screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+      letter-spacing: 0.4px;
+    }
+
+    .btn:active {
+      transform: scale(0.94);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+      color: #1e1b4b;
+      box-shadow: 0 4px 0 #b45309, 0 8px 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      color: #fff;
+      box-shadow: 0 4px 0 #991b1b, 0 8px 20px rgba(220, 38, 38, 0.35);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #fff;
+      box-shadow: 0 4px 0 #047857;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    .btn-md {
+      padding: 10px 18px;
+      font-size: 0.92rem;
+    }
+
+    .btn-lg {
+      padding: 12px 26px;
+      font-size: 1.05rem;
+    }
+
+    /* =========================================================
+       ANA MENÜ EKRANI
+       ========================================================= */
+    #screen-menu {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(239, 68, 68, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(251, 191, 36, 0.2), transparent 45%),
+        linear-gradient(135deg, #0d1021 0%, #191f3d 100%);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .menu-container {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      background: rgba(25, 30, 58, 0.78);
+      border: 2px solid rgba(251, 191, 36, 0.3);
+      border-radius: 22px;
+      padding: 22px 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .menu-brand {
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-self: flex-start;
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .game-title {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -1px;
+      background: linear-gradient(180deg, #fff 0%, #fde68a 55%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 rgba(180, 83, 9, 0.6));
+    }
+
+    .game-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .menu-actions {
+      flex: 0.9;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu-actions .btn {
+      width: 100%;
+      justify-content: center;
+      padding: 13px 18px;
+      font-size: 1rem;
+    }
+
+    .menu-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* =========================================================
+       KARAKTER SEÇİM & ARENA EKRANI
+       ========================================================= */
+    #screen-select {
+      background: linear-gradient(180deg, #101428 0%, #191f3b 100%);
+      padding: 10px 16px;
+      gap: 8px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .top-bar-title {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .select-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .roster-panel {
+      background: rgba(15, 18, 36, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .roster-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .roster-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 4px;
+      touch-action: pan-y;
+    }
+
+    .fighter-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+
+    .fighter-card:active {
+      transform: scale(0.96);
+    }
+
+    .fighter-card.selected-p1 {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .fighter-card.selected-p2 {
+      border-color: var(--crimson);
+      background: rgba(239, 68, 68, 0.16);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .fighter-card.selected-both {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.16);
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      font-size: 0.62rem;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 6px;
+      color: #fff;
+    }
+
+    .badge-p1 { background: #0284c7; }
+    .badge-p2 { background: #dc2626; }
+
+    .card-edit-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .card-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 900;
+      background: #334155;
+      flex-shrink: 0;
+    }
+
+    .card-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .card-style {
+      font-size: 0.66rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Sağ Panel: Seçim Özeti & Ayarlar */
+    .setup-panel {
+      background: rgba(15, 18, 36, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .vs-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 8px 10px;
+      gap: 8px;
+    }
+
+    .vs-side {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+
+    .vs-side.active-slot {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.1);
+    }
+
+    .vs-label {
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .vs-name {
+      font-size: 0.85rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .vs-badge {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .option-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .option-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .pill-btn.active {
+      background: var(--gold);
+      color: #1e1b4b;
+      border-color: var(--gold);
+      font-weight: 900;
+    }
+
+    /* =========================================================
+       KARAKTER DÜZENLEME MODALI
+       ========================================================= */
+    #modal-edit {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(5, 7, 16, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    #modal-edit.active {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 94dvh;
+      background: var(--bg-panel);
+      border: 2px solid rgba(251, 191, 36, 0.4);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-header {
+      padding: 10px 16px;
+      background: rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h3 {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .modal-body {
+      padding: 12px 16px;
+      overflow-y: auto;
+      touch-action: pan-y;
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 16px;
+    }
+
+    .photo-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .photo-preview {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      background: #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 900;
+      position: relative;
+    }
+
+    .photo-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .form-field input[type="text"],
+    .form-field select {
+      background: #0f1326;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-field input[type="text"]:focus,
+    .form-field select:focus {
+      border-color: var(--gold);
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+    }
+
+    .swatch.active {
+      border-color: #fff;
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px var(--gold);
+    }
+
+    .modal-footer {
+      padding: 10px 16px;
+      background: rgba(0, 0, 0, 0.25);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================================
+       DÖVÜŞ EKRANI, HUD & DOKUNMATİK KONTROLLER
+       ========================================================= */
+    #screen-fight {
+      background: #000;
+      position: relative;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Üst HUD */
+    .fight-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 8px 14px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-fighter {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 42%;
+    }
+
+    .hud-fighter.p2 {
+      flex-direction: row-reverse;
+      text-align: right;
+    }
+
+    .hud-portrait {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: #1e293b;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.1rem;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hud-bars {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .hud-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .hud-fighter.p2 .hud-name-row {
+      flex-direction: row-reverse;
+    }
+
+    .round-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .round-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .round-dot.won {
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    .hp-track {
+      position: relative;
+      height: 16px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hp-trail {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #facc15;
+      transition: width 0.35s ease-out;
+    }
+
+    .hp-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      transition: width 0.08s linear;
+    }
+
+    .hp-fill.low {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+    }
+
+    .hud-fighter.p2 .hp-trail,
+    .hud-fighter.p2 .hp-fill {
+      left: auto;
+      right: 0;
+    }
+
+    .sp-track {
+      position: relative;
+      height: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .sp-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #fbbf24);
+      transition: width 0.1s linear;
+    }
+
+    .hud-fighter.p2 .sp-fill {
+      left: auto;
+      right: 0;
+    }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .timer-box {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 2px 12px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--gold);
+      min-width: 58px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-mini-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .hud-icon-btn {
+      width: 30px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Çoklu Dokunma Arcade Kontrolleri */
+    .touch-controls {
+      position: absolute;
+      bottom: var(--ctrl-bottom);
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 30;
+      opacity: var(--ctrl-opacity);
+    }
+
+    .ctrl-cluster {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    .ctrl-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .t-btn {
+      width: calc(62px * var(--dpad-scale));
+      height: calc(58px * var(--dpad-scale));
+      border-radius: calc(16px * var(--dpad-scale));
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.58);
+      color: #fff;
+      font-weight: 900;
+      font-size: calc(0.75rem * var(--dpad-scale));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      touch-action: none;
+    }
+
+    .t-btn.pressed {
+      transform: scale(0.91);
+      background: rgba(251, 191, 36, 0.55);
+      border-color: var(--gold);
+    }
+
+    .t-btn-punch {
+      width: calc(64px * var(--action-scale));
+      height: calc(60px * var(--action-scale));
+      font-size: calc(0.74rem * var(--action-scale));
+      background: rgba(239, 68, 68, 0.62);
+      border-color: rgba(252, 165, 165, 0.7);
+    }
+
+    .t-btn-kick {
+      width: calc(64px * var(--action-scale));
+      height: calc(60px * var(--action-scale));
+      font-size: calc(0.74rem * var(--action-scale));
+      background: rgba(59, 130, 246, 0.62);
+      border-color: rgba(147, 197, 253, 0.7);
+    }
+
+    .t-btn-special {
+      width: calc(68px * var(--action-scale));
+      height: calc(64px * var(--action-scale));
+      font-size: calc(0.74rem * var(--action-scale));
+      background: rgba(100, 116, 139, 0.45);
+      border-color: rgba(255, 255, 255, 0.3);
+      opacity: 0.7;
+    }
+
+    /* Canlı Tuş Ayarları Paneli */
+    #ctrl-settings-panel {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      width: min(360px, 90vw);
+      max-height: calc(100dvh - 64px);
+      overflow-y: auto;
+      touch-action: pan-y;
+      background: rgba(15, 20, 40, 0.94);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+    }
+
+    #ctrl-settings-panel.active {
+      display: flex;
+    }
+
+    .ctrl-setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ctrl-setting-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .ctrl-setting-header span:last-child {
+      color: var(--gold);
+    }
+
+    .ctrl-slider {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .t-btn-special.ready {
+      background: linear-gradient(180deg, #fde047 0%, #ea580c 100%);
+      color: #1e1b4b;
+      border-color: #fff;
+      opacity: 1;
+      animation: specialPulse 0.8s ease-in-out infinite;
+    }
+
+    @keyframes specialPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 12px #fbbf24; }
+      50% { transform: scale(1.07); box-shadow: 0 0 26px #fde047; }
+    }
+
+    /* Maç Sonu / Duraklatma Katmanı */
+    #fight-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 11, 24, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #fight-overlay.active {
+      display: flex;
+    }
+
+    .overlay-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 20px 26px;
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .overlay-card h2 {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .overlay-quote {
+      font-style: italic;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .overlay-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    /* Toast Bildirim */
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--gold);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      z-index: 9000;
+      transition: transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Küçük Yatay Ekran Uyarlamaları */
+    @media (max-height: 410px) {
+      .menu-container { padding: 14px 18px; }
+      .t-btn {
+        width: calc(54px * var(--dpad-scale));
+        height: calc(50px * var(--dpad-scale));
+        font-size: calc(0.68rem * var(--dpad-scale));
+      }
+      .t-btn-punch, .t-btn-kick {
+        width: calc(56px * var(--action-scale));
+        height: calc(52px * var(--action-scale));
+        font-size: calc(0.66rem * var(--action-scale));
+      }
+      .t-btn-special {
+        width: calc(60px * var(--action-scale));
+        height: calc(56px * var(--action-scale));
+        font-size: calc(0.66rem * var(--action-scale));
+      }
+      .hud-portrait { width: 38px; height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================
+       DİKEY EKRAN UYARISI
+       ========================================================= -->
+  <div id="portrait-overlay">
+    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
+      <line x1="12" y1="18" x2="12.01" y2="18"></line>
+    </svg>
+    <h2>Telefonu Yatay Çevir!</h2>
+    <p>Aile Ringi en iyi yatay düzende, iki elle oynanır.</p>
+    <button class="btn btn-ghost btn-sm" id="btn-bypass-portrait">Dikeyde Devam Et</button>
+  </div>
+
+  <!-- =========================================================
+       1. ANA MENÜ EKRANI
+       ========================================================= -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-container">
+      <div class="menu-brand">
+        <span class="badge-pill">🥊 AİLE İÇİ ARCADE DÖVÜŞ</span>
+        <h1 class="game-title">AİLE<br>RİNGİ</h1>
+        <p class="game-subtitle">
+          Baba, abiler, kardeşler ve dayılar ringde! Galeriden aile fotoğraflarını ekle,
+          replikleri yaz ve evin şampiyonunu belirle.
+        </p>
+      </div>
+      <div class="menu-actions">
+        <button class="btn btn-gold btn-lg" id="btn-mode-quick">⚡ HIZLI MAÇ (1v1)</button>
+        <button class="btn btn-crimson btn-lg" id="btn-mode-tourney">🏆 AİLE TURNUVASI</button>
+        <div class="menu-row">
+          <button class="btn btn-ghost btn-md" style="flex:1" id="btn-open-roster">👨‍👩‍👦‍👦 Karakterler</button>
+          <button class="btn btn-ghost btn-md" id="btn-menu-sound">🔊 Ses</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. KARAKTER SEÇİM & ARENA EKRANI
+       ========================================================= -->
+  <section id="screen-select" class="screen">
+    <div class="top-bar">
+      <button class="btn btn-ghost btn-sm" id="btn-select-back">← Menü</button>
+      <div class="top-bar-title" id="select-title">HIZLI MAÇ - KARAKTER SEÇ</div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-emerald btn-sm" id="btn-add-char">+ Yeni Karakter</button>
+        <button class="btn btn-ghost btn-sm" id="btn-reset-chars" title="Varsayılanlara Dön">↺</button>
+      </div>
+    </div>
+
+    <div class="select-main">
+      <!-- Sol: Aile Karakter Kartları -->
+      <div class="roster-panel">
+        <div class="roster-header">
+          <span id="slot-hint">1. Oyuncu (Sen) için karakter seç</span>
+          <span>Düzenlemek için "Düzenle"ye bas</span>
+        </div>
+        <div class="roster-grid" id="roster-grid"></div>
+      </div>
+
+      <!-- Sağ: Karşılaşma Özeti, Zorluk & Arena -->
+      <div class="setup-panel">
+        <div class="vs-preview">
+          <div class="vs-side active-slot" id="slot-p1">
+            <span class="vs-label" style="color:var(--sky)">SEN (1P)</span>
+            <span class="vs-name" id="preview-p1-name">-</span>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="vs-side" id="slot-p2">
+            <span class="vs-label" style="color:var(--crimson)" id="slot-p2-label">RAKİP (YZ)</span>
+            <span class="vs-name" id="preview-p2-name">-</span>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Zorluk Seviyesi</span>
+          <div class="pill-row" id="diff-pills">
+            <button class="pill-btn" data-diff="easy">Kolay</button>
+            <button class="pill-btn active" data-diff="normal">Normal</button>
+            <button class="pill-btn" data-diff="hard">Aile Reisi</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Arena Seçimi</span>
+          <div class="pill-row" id="arena-pills">
+            <button class="pill-btn active" data-arena="livingroom">🛋️ Oturma Odası</button>
+            <button class="pill-btn" data-arena="balcony">🌇 Akşam Balkonu</button>
+            <button class="pill-btn" data-arena="street">🌙 Mahalle</button>
+          </div>
+        </div>
+
+        <button class="btn btn-gold btn-lg" id="btn-start-fight" style="width:100%;">🥊 DÖVÜŞE BAŞLA!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3. KARAKTER ÖZELLEŞTİRME MODALI
+       ========================================================= -->
+  <div id="modal-edit">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Karakter Özelleştir</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Fotoğraf Yükleme -->
+        <div class="photo-column">
+          <div class="photo-preview" id="edit-photo-preview">👤</div>
+          <input type="file" id="edit-photo-input" accept="image/*" style="display:none" />
+          <button class="btn btn-gold btn-sm" style="width:100%" id="btn-upload-photo">📷 Fotoğraf Seç</button>
+          <button class="btn btn-ghost btn-sm" style="width:100%" id="btn-remove-photo">Fotoğrafı Kaldır</button>
+        </div>
+
+        <!-- Form Alanları -->
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Karakter Adı</label>
+            <input type="text" id="edit-name" maxlength="16" placeholder="Örn: Ahmet Abi" />
+          </div>
+          <div class="form-field">
+            <label>Dövüş Stili</label>
+            <select id="edit-style">
+              <option value="balanced">Dengeli</option>
+              <option value="heavy">Ağır Sıklet (Yüksek Can)</option>
+              <option value="fast">Hızlı (Seri Saldırı)</option>
+              <option value="agile">Çevik (Yüksek Zıplama)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Aksesuar</label>
+            <select id="edit-accessory">
+              <option value="none">Yok</option>
+              <option value="biyik">Bıyık</option>
+              <option value="gozluk">Gözlük</option>
+              <option value="sacbandi">Saç Bandı</option>
+              <option value="sapka">Şapka</option>
+              <option value="topuz">Topuz Saç</option>
+              <option value="uzunsac">Uzun Saç</option>
+              <option value="fiyonk">Fiyonk & Saç</option>
+              <option value="esarp">Eşarp</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Özel Fırlatma</label>
+            <select id="edit-projectile">
+              <option value="terlik">🩴 Uçan Terlik</option>
+              <option value="tava">🍳 Kızartma Tavası</option>
+              <option value="oklava">🥖 Oklava</option>
+              <option value="kumanda">📺 TV Kumandası</option>
+              <option value="cay">🍵 Çay Bardağı</option>
+              <option value="yastik">🛏️ Yastık</option>
+              <option value="alev">🔥 Alev Topu</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Özel Hareket Adı</label>
+            <input type="text" id="edit-special-name" maxlength="22" placeholder="Örn: Uçan Terlik" />
+          </div>
+          <div class="form-field">
+            <label>Replik / Laf</label>
+            <input type="text" id="edit-taunt" maxlength="36" placeholder="Örn: Kapat o ışıkları!" />
+          </div>
+          <div class="form-field full">
+            <label>Kıyafet Rengi</label>
+            <div class="color-swatches" id="edit-colors"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-crimson btn-sm" id="btn-delete-char">Sil</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost btn-sm" id="btn-cancel-modal">Vazgeç</button>
+          <button class="btn btn-emerald btn-sm" id="btn-save-char">💾 Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4. DÖVÜŞ EKRANI
+       ========================================================= -->
+  <section id="screen-fight" class="screen">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Üst HUD -->
+    <div class="fight-hud">
+      <!-- 1P HUD -->
+      <div class="hud-fighter p1">
+        <div class="hud-portrait" id="hud-p1-avatar"></div>
+        <div class="hud-bars">
+          <div class="hud-name-row">
+            <span id="hud-p1-name">BABA</span>
+            <div class="round-dots" id="hud-p1-dots">
+              <div class="round-dot"></div>
+              <div class="round-dot"></div>
+            </div>
+          </div>
+          <div class="hp-track">
+            <div class="hp-trail" id="hud-p1-trail"></div>
+            <div class="hp-fill" id="hud-p1-hp"></div>
+          </div>
+          <div class="sp-track">
+            <div class="sp-fill" id="hud-p1-sp"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orta Sayaç & Butonlar -->
+      <div class="hud-center">
+        <div class="timer-box" id="hud-timer">60</div>
+        <div class="hud-mini-btns">
+          <button class="hud-icon-btn" id="btn-fight-mute" title="Ses">🔊</button>
+          <button class="hud-icon-btn" id="btn-fight-settings" title="Tuş Ayarları">⚙️</button>
+          <button class="hud-icon-btn" id="btn-fight-pause" title="Duraklat">⏸</button>
+        </div>
+      </div>
+
+      <!-- 2P HUD -->
+      <div class="hud-fighter p2">
+        <div class="hud-portrait" id="hud-p2-avatar"></div>
+        <div class="hud-bars">
+          <div class="hud-name-row">
+            <span id="hud-p2-name">BÜYÜK ABİ</span>
+            <div class="round-dots" id="hud-p2-dots">
+              <div class="round-dot"></div>
+              <div class="round-dot"></div>
+            </div>
+          </div>
+          <div class="hp-track">
+            <div class="hp-trail" id="hud-p2-trail"></div>
+            <div class="hp-fill" id="hud-p2-hp"></div>
+          </div>
+          <div class="sp-track">
+            <div class="sp-fill" id="hud-p2-sp"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Çoklu Dokunma Arcade Kontrolleri -->
+    <div class="touch-controls">
+      <!-- Sol Hareket Tuşları -->
+      <div class="ctrl-cluster">
+        <div class="ctrl-col">
+          <div class="ctrl-row" style="justify-content:center;">
+            <button class="t-btn" data-key="up">▲<span>ZIPLA</span></button>
+          </div>
+          <div class="ctrl-row">
+            <button class="t-btn" data-key="left">◀<span>SOL</span></button>
+            <button class="t-btn" data-key="down">🛡<span>BLOK</span></button>
+            <button class="t-btn" data-key="right">▶<span>SAĞ</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sağ Saldırı Tuşları -->
+      <div class="ctrl-cluster">
+        <button class="t-btn t-btn-punch" data-key="punch">👊<span>YUMRUK</span></button>
+        <button class="t-btn t-btn-kick" data-key="kick">🦵<span>TEKME</span></button>
+        <button class="t-btn t-btn-special" id="btn-touch-special" data-key="special">⚡<span>ÖZEL</span></button>
+      </div>
+    </div>
+
+    <!-- Duraklatma / Maç Sonu Katmanı -->
+    <div id="fight-overlay">
+      <div class="overlay-card">
+        <h2 id="ov-title">KAZANAN: BABA!</h2>
+        <p id="ov-subtitle" style="color:var(--text-muted); font-size:0.88rem;"></p>
+        <div class="overlay-quote" id="ov-quote" style="display:none;"></div>
+        <div class="overlay-btns" id="ov-btns"></div>
+      </div>
+    </div>
+
+    <!-- Canlı Kontrol Boyutu & Konum Ayar Paneli -->
+    <div id="ctrl-settings-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:900; font-size:0.9rem; color:var(--gold);">⚙️ TUŞ AYARLARI (CANLI)</span>
+        <button class="btn btn-ghost btn-sm" id="btn-close-ctrl-settings">Tamam ✓</button>
+      </div>
+
+      <div class="ctrl-setting-row">
+        <div class="ctrl-setting-header">
+          <span>Yön Tuşları Boyutu</span>
+          <span id="val-dpad-scale">118%</span>
+        </div>
+        <input type="range" class="ctrl-slider" id="slider-dpad-scale" min="80" max="180" value="118" />
+      </div>
+
+      <div class="ctrl-setting-row">
+        <div class="ctrl-setting-header">
+          <span>Saldırı Tuşları Boyutu</span>
+          <span id="val-action-scale">105%</span>
+        </div>
+        <input type="range" class="ctrl-slider" id="slider-action-scale" min="80" max="180" value="105" />
+      </div>
+
+      <div class="ctrl-setting-row">
+        <div class="ctrl-setting-header">
+          <span>Alt Boşluk (Yükseklik)</span>
+          <span id="val-ctrl-bottom">12px</span>
+        </div>
+        <input type="range" class="ctrl-slider" id="slider-ctrl-bottom" min="4" max="44" value="12" />
+      </div>
+
+      <div class="ctrl-setting-row">
+        <div class="ctrl-setting-header">
+          <span>Tuş Görünürlüğü</span>
+          <span id="val-ctrl-opacity">88%</span>
+        </div>
+        <input type="range" class="ctrl-slider" id="slider-ctrl-opacity" min="40" max="100" value="88" />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-ghost btn-sm" id="btn-reset-ctrl-settings">↺ Varsayılan</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bildirim Toast -->
+  <div id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+         1. SABİTLER & VARSAYILAN AİLE KARAKTERLERİ
+         ========================================================= */
+      const STORAGE_KEY = "aile_ringi_roster_v2";
+      const CTRL_STORAGE_KEY = "aile_ringi_ctrl_v1";
+
+      const DEFAULT_CTRL_SETTINGS = {
+        dpadScale: 118,
+        actionScale: 105,
+        bottom: 12,
+        opacity: 88
+      };
+
+      let ctrlSettings = { ...DEFAULT_CTRL_SETTINGS };
+
+      const COLOR_PALETTE = [
+        { primary: "#1e3a8a", secondary: "#78350f", name: "Lacivert" },
+        { primary: "#dc2626", secondary: "#111827", name: "Kırmızı" },
+        { primary: "#059669", secondary: "#f8fafc", name: "Zümrüt" },
+        { primary: "#2563eb", secondary: "#facc15", name: "Mavi/Sarı" },
+        { primary: "#7c3aed", secondary: "#fbbf24", name: "Mor/Altın" },
+        { primary: "#ea580c", secondary: "#1e293b", name: "Turuncu" },
+        { primary: "#db2777", secondary: "#fce7f3", name: "Pembe" },
+        { primary: "#334155", secondary: "#94a3b8", name: "Füme" }
+      ];
+
+      const STYLE_STATS = {
+        balanced: { label: "Dengeli",     hp: 115, speed: 275, jump: 620, punchDmg: 9,  kickDmg: 14, spGain: 1.0 },
+        heavy:    { label: "Ağır Sıklet", hp: 140, speed: 225, jump: 560, punchDmg: 12, kickDmg: 18, spGain: 0.9 },
+        fast:     { label: "Hızlı",       hp: 105, speed: 340, jump: 640, punchDmg: 8,  kickDmg: 13, spGain: 1.15 },
+        agile:    { label: "Çevik",       hp: 100, speed: 315, jump: 710, punchDmg: 8,  kickDmg: 12, spGain: 1.35 }
+      };
+
+      const PROJECTILE_LABELS = {
+        terlik: "🩴",
+        tava: "🍳",
+        oklava: "🥖",
+        kumanda: "📺",
+        cay: "🍵",
+        yastik: "🛏️",
+        alev: "🔥"
+      };
+
+      const DEFAULT_ROSTER = [
+        {
+          id: "murat",
+          name: "MURAT",
+          style: "balanced",
+          colorIndex: 3,
+          accessory: "none",
+          projectile: "alev",
+          specialName: "Şampiyon Darbesi",
+          taunt: "Ringin kralı geldi!",
+          photo: null
+        },
+        {
+          id: "aycan",
+          name: "AYCAN",
+          style: "fast",
+          colorIndex: 4,
+          accessory: "uzunsac",
+          projectile: "tava",
+          specialName: "Börek Tavası",
+          taunt: "Murat, hemen buraya gel!",
+          photo: null
+        },
+        {
+          id: "kutay",
+          name: "KUTAY",
+          style: "agile",
+          colorIndex: 5,
+          accessory: "sapka",
+          projectile: "yastik",
+          specialName: "Yastık Fırtınası",
+          taunt: "Anneme söylerim!",
+          photo: null
+        },
+        {
+          id: "veli",
+          name: "BABA VELİ",
+          style: "heavy",
+          colorIndex: 0,
+          accessory: "biyik",
+          projectile: "terlik",
+          specialName: "Uçan Terlik",
+          taunt: "Kapat o ışıkları!",
+          photo: null
+        },
+        {
+          id: "cicek",
+          name: "ANNE ÇİÇEK",
+          style: "heavy",
+          colorIndex: 6,
+          accessory: "topuz",
+          projectile: "oklava",
+          specialName: "Güdümlü Oklava",
+          taunt: "Evi dağıttınız yine!",
+          photo: null
+        },
+        {
+          id: "volkan",
+          name: "VOLKAN",
+          style: "balanced",
+          colorIndex: 1,
+          accessory: "gozluk",
+          projectile: "kumanda",
+          specialName: "Abi Kumandası",
+          taunt: "Büyük sözü dinle!",
+          photo: null
+        },
+        {
+          id: "muharrem",
+          name: "MUHARREM",
+          style: "fast",
+          colorIndex: 2,
+          accessory: "sacbandi",
+          projectile: "cay",
+          specialName: "Sıcak Çay",
+          taunt: "Beni yakalayamazsın!",
+          photo: null
+        },
+        {
+          id: "seda",
+          name: "SEDA",
+          style: "balanced",
+          colorIndex: 6,
+          accessory: "uzunsac",
+          projectile: "terlik",
+          specialName: "Hızlı Terlik",
+          taunt: "Volkan, çocuklara bak!",
+          photo: null
+        },
+        {
+          id: "furkan",
+          name: "FURKAN",
+          style: "agile",
+          colorIndex: 7,
+          accessory: "sapka",
+          projectile: "yastik",
+          specialName: "Süper Yastık",
+          taunt: "Beni yenemezsin!",
+          photo: null
+        },
+        {
+          id: "eflin",
+          name: "EFLİN",
+          style: "fast",
+          colorIndex: 6,
+          accessory: "fiyonk",
+          projectile: "yastik",
+          specialName: "Fiyonk Fırtınası",
+          taunt: "En güçlü benim!",
+          photo: null
+        }
+      ];
+
+      /* =========================================================
+         2. WEB AUDIO API RETRO ARCADE SES SENTEZLEYİCİ
+         ========================================================= */
+      const SoundFX = (() => {
+        let ctx = null;
+        let muted = false;
+
+        function ensureCtx() {
+          if (muted) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(freq, type, duration, vol = 0.2, slideTo = null, delay = 0) {
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+          }
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+
+        function noise(duration, vol = 0.2) {
+          const c = ensureCtx();
+          if (!c) return;
+          const bufferSize = Math.floor(c.sampleRate * duration);
+          const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+          const src = c.createBufferSource();
+          src.buffer = buffer;
+          const gain = c.createGain();
+          gain.gain.setValueAtTime(vol, c.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+          src.connect(gain);
+          gain.connect(c.destination);
+          src.start();
+        }
+
+        return {
+          isMuted: () => muted,
+          toggleMute: () => {
+            muted = !muted;
+            return muted;
+          },
+          punch: () => { noise(0.08, 0.25); tone(180, "triangle", 0.09, 0.25, 60); },
+          kick: () => { noise(0.11, 0.3); tone(130, "sawtooth", 0.13, 0.28, 45); },
+          whoosh: () => { tone(360, "sine", 0.09, 0.08, 140); },
+          block: () => { tone(520, "square", 0.07, 0.16, 260); },
+          jump: () => { tone(220, "sine", 0.12, 0.12, 480); },
+          special: () => {
+            tone(300, "sawtooth", 0.18, 0.2, 720, 0);
+            tone(600, "square", 0.22, 0.18, 1200, 0.08);
+          },
+          bell: () => {
+            tone(880, "triangle", 0.45, 0.25, 860);
+            tone(1320, "sine", 0.35, 0.15, 1300);
+          },
+          ko: () => {
+            noise(0.35, 0.35);
+            tone(150, "sawtooth", 0.45, 0.35, 35);
+          },
+          victory: () => {
+            tone(523, "triangle", 0.14, 0.2, null, 0);
+            tone(659, "triangle", 0.14, 0.2, null, 0.12);
+            tone(784, "triangle", 0.16, 0.22, null, 0.24);
+            tone(1046, "triangle", 0.35, 0.25, null, 0.38);
+          }
+        };
+      })();
+
+      /* =========================================================
+         3. UYGULAMA DURUMU & LOCALSTORAGE YÖNETİMİ
+         ========================================================= */
+      let roster = [];
+      let imageCache = new Map(); // id -> HTMLImageElement
+
+      const appState = {
+        mode: "quick", // "quick" | "tournament"
+        difficulty: "normal", // "easy" | "normal" | "hard"
+        arena: "livingroom", // "livingroom" | "balcony" | "street"
+        p1Id: "murat",
+        p2Id: "volkan",
+        selectingSlot: "p1", // "p1" | "p2"
+        editingId: null,
+        editingPhotoTemp: null,
+        editingColorTemp: 0,
+        // Turnuva durumu
+        tourneyOpponents: [],
+        tourneyRound: 0
+      };
+
+      function loadRoster() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length >= 2) {
+              roster = parsed;
+              rebuildImageCache();
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn("localStorage okuma hatası:", e);
+        }
+        roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+        rebuildImageCache();
+      }
+
+      function saveRoster() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(roster));
+        } catch (e) {
+          showToast("Hafıza dolu! Daha küçük fotoğraf deneyin.");
+        }
+        rebuildImageCache();
+      }
+
+      function rebuildImageCache() {
+        imageCache.clear();
+        roster.forEach((c) => {
+          if (c.photo) {
+            const img = new Image();
+            img.src = c.photo;
+            imageCache.set(c.id, img);
+          }
+        });
+      }
+
+      function getCharById(id) {
+        return roster.find((c) => c.id === id) || roster[0];
+      }
+
+      /* =========================================================
+         3.5 KONTROL AYARLARI YÜKLEME / KAYDETME / UYGULAMA
+         ========================================================= */
+      function loadCtrlSettings() {
+        try {
+          const raw = localStorage.getItem(CTRL_STORAGE_KEY);
+          if (raw) {
+            ctrlSettings = { ...DEFAULT_CTRL_SETTINGS, ...JSON.parse(raw) };
+          }
+        } catch (e) {
+          ctrlSettings = { ...DEFAULT_CTRL_SETTINGS };
+        }
+        applyCtrlSettings();
+      }
+
+      function saveCtrlSettings() {
+        try {
+          localStorage.setItem(CTRL_STORAGE_KEY, JSON.stringify(ctrlSettings));
+        } catch (e) {}
+      }
+
+      function applyCtrlSettings() {
+        const root = document.documentElement.style;
+        root.setProperty("--dpad-scale", (ctrlSettings.dpadScale / 100).toFixed(2));
+        root.setProperty("--action-scale", (ctrlSettings.actionScale / 100).toFixed(2));
+        root.setProperty("--ctrl-bottom", ctrlSettings.bottom + "px");
+        root.setProperty("--ctrl-opacity", (ctrlSettings.opacity / 100).toFixed(2));
+
+        $("#slider-dpad-scale").value = ctrlSettings.dpadScale;
+        $("#val-dpad-scale").textContent = ctrlSettings.dpadScale + "%";
+        $("#slider-action-scale").value = ctrlSettings.actionScale;
+        $("#val-action-scale").textContent = ctrlSettings.actionScale + "%";
+        $("#slider-ctrl-bottom").value = ctrlSettings.bottom;
+        $("#val-ctrl-bottom").textContent = ctrlSettings.bottom + "px";
+        $("#slider-ctrl-opacity").value = ctrlSettings.opacity;
+        $("#val-ctrl-opacity").textContent = ctrlSettings.opacity + "%";
+      }
+
+      /* =========================================================
+         4. UI YARDIMCILARI & EKRAN GEÇİŞLERİ
+         ========================================================= */
+      const $ = (sel) => document.querySelector(sel);
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = $("#toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function showScreen(id) {
+        document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+        $(`#${id}`).classList.add("active");
+      }
+
+      function updateMuteIcons() {
+        const muted = SoundFX.isMuted();
+        $("#btn-menu-sound").textContent = muted ? "🔇 Sessiz" : "🔊 Ses";
+        $("#btn-fight-mute").textContent = muted ? "🔇" : "🔊";
+      }
+
+      function renderAvatarHTML(char) {
+        if (char.photo) {
+          return `<img src="${char.photo}" alt="${char.name}" />`;
+        }
+        const col = COLOR_PALETTE[char.colorIndex || 0];
+        return `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${col.primary};color:#fff;">${char.name.charAt(0).toUpperCase()}</span>`;
+      }
+
+      /* =========================================================
+         5. KARAKTER SEÇİM EKRANI & ÖZELLEŞTİRME MODALI
+         ========================================================= */
+      function openSelectScreen(mode) {
+        appState.mode = mode;
+        appState.selectingSlot = "p1";
+        if (!roster.some((c) => c.id === appState.p1Id)) appState.p1Id = roster[0].id;
+        if (!roster.some((c) => c.id === appState.p2Id) || appState.p2Id === appState.p1Id) {
+          appState.p2Id = (roster.find((c) => c.id !== appState.p1Id) || roster[0]).id;
+        }
+
+        $("#select-title").textContent = mode === "tournament"
+          ? "🏆 AİLE TURNUVASI - KAHRAMANINI SEÇ"
+          : "⚡ HIZLI MAÇ - KARAKTER SEÇ";
+
+        $("#slot-p2").style.opacity = mode === "tournament" ? "0.55" : "1";
+        $("#slot-p2-label").textContent = mode === "tournament" ? "3 RAKİP" : "RAKİP (YZ)";
+
+        renderRosterGrid();
+        updateSelectPreview();
+        showScreen("screen-select");
+      }
+
+      function renderRosterGrid() {
+        const grid = $("#roster-grid");
+        grid.innerHTML = "";
+        roster.forEach((c) => {
+          const isP1 = c.id === appState.p1Id;
+          const isP2 = appState.mode === "quick" && c.id === appState.p2Id;
+          const card = document.createElement("div");
+          card.className = "fighter-card";
+          if (isP1 && isP2) card.classList.add("selected-both");
+          else if (isP1) card.classList.add("selected-p1");
+          else if (isP2) card.classList.add("selected-p2");
+
+          let badges = "";
+          if (isP1) badges += `<span class="card-badge badge-p1">1P</span>`;
+          if (isP2) badges += `<span class="card-badge badge-p2" style="${isP1 ? "left:28px" : ""}">YZ</span>`;
+
+          card.innerHTML = `
+            ${badges}
+            <button class="card-edit-btn" data-edit="${c.id}">Düzenle</button>
+            <div class="card-avatar">${renderAvatarHTML(c)}</div>
+            <div class="card-name">${c.name}</div>
+            <div class="card-style">${STYLE_STATS[c.style].label} ${PROJECTILE_LABELS[c.projectile] || ""}</div>
+          `;
+
+          card.addEventListener("click", (e) => {
+            if (e.target.dataset.edit) {
+              e.stopPropagation();
+              openEditModal(e.target.dataset.edit);
+              return;
+            }
+            if (appState.mode === "tournament" || appState.selectingSlot === "p1") {
+              appState.p1Id = c.id;
+              if (appState.mode === "quick") appState.selectingSlot = "p2";
+            } else {
+              appState.p2Id = c.id;
+              appState.selectingSlot = "p1";
+            }
+            renderRosterGrid();
+            updateSelectPreview();
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      function updateSelectPreview() {
+        const p1 = getCharById(appState.p1Id);
+        const p2 = getCharById(appState.p2Id);
+        $("#preview-p1-name").textContent = p1.name;
+        $("#preview-p2-name").textContent = appState.mode === "tournament" ? "Turnuva Ağacı" : p2.name;
+
+        $("#slot-p1").classList.toggle("active-slot", appState.selectingSlot === "p1" || appState.mode === "tournament");
+        $("#slot-p2").classList.toggle("active-slot", appState.selectingSlot === "p2" && appState.mode === "quick");
+        $("#slot-hint").textContent = appState.mode === "tournament"
+          ? "Turnuvaya katılacak aile üyesini seç"
+          : (appState.selectingSlot === "p1" ? "1. Oyuncu (Sen) için karakter seç" : "Rakip (YZ) için karakter seç");
+      }
+
+      function openEditModal(charId) {
+        const isNew = !charId;
+        const c = isNew
+          ? {
+              id: "char_" + Date.now(),
+              name: "YENİ ÜYE",
+              style: "balanced",
+              colorIndex: Math.floor(Math.random() * COLOR_PALETTE.length),
+              accessory: "none",
+              projectile: "terlik",
+              specialName: "Aile Tokadı",
+              taunt: "Ben geldim!",
+              photo: null
+            }
+          : getCharById(charId);
+
+        appState.editingId = isNew ? null : c.id;
+        appState.editingPhotoTemp = c.photo;
+        appState.editingColorTemp = c.colorIndex || 0;
+
+        $("#modal-title").textContent = isNew ? "Yeni Aile Üyesi Ekle" : `${c.name} - Özelleştir`;
+        $("#edit-name").value = c.name;
+        $("#edit-style").value = c.style;
+        $("#edit-accessory").value = c.accessory;
+        $("#edit-projectile").value = c.projectile;
+        $("#edit-special-name").value = c.specialName;
+        $("#edit-taunt").value = c.taunt;
+        $("#btn-delete-char").style.display = (!isNew && roster.length > 2) ? "inline-flex" : "none";
+
+        updateEditPhotoPreview();
+        renderColorSwatches();
+        $("#modal-edit").classList.add("active");
+      }
+
+      function updateEditPhotoPreview() {
+        const box = $("#edit-photo-preview");
+        if (appState.editingPhotoTemp) {
+          box.innerHTML = `<img src="${appState.editingPhotoTemp}" alt="Yüz" />`;
+        } else {
+          const col = COLOR_PALETTE[appState.editingColorTemp];
+          const ch = ($("#edit-name").value || "A").charAt(0).toUpperCase();
+          box.innerHTML = `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${col.primary};">${ch}</span>`;
+        }
+      }
+
+      function renderColorSwatches() {
+        const wrap = $("#edit-colors");
+        wrap.innerHTML = "";
+        COLOR_PALETTE.forEach((col, idx) => {
+          const sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "swatch" + (idx === appState.editingColorTemp ? " active" : "");
+          sw.style.background = `linear-gradient(135deg, ${col.primary} 55%, ${col.secondary} 55%)`;
+          sw.addEventListener("click", () => {
+            appState.editingColorTemp = idx;
+            renderColorSwatches();
+            updateEditPhotoPreview();
+          });
+          wrap.appendChild(sw);
+        });
+      }
+
+      // Fotoğraf yükleme ve 160x160 merkez kırpma + sıkıştırma
+      $("#edit-photo-input").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 160;
+            const off = document.createElement("canvas");
+            off.width = size;
+            off.height = size;
+            const octx = off.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            octx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            appState.editingPhotoTemp = off.toDataURL("image/jpeg", 0.78);
+            updateEditPhotoPreview();
+            showToast("Fotoğraf eklendi!");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+
+      /* =========================================================
+         6. 2D CANVAS DÖVÜŞ MOTORU
+         ========================================================= */
+      const LOGICAL_W = 960;
+      const LOGICAL_H = 540;
+      const GROUND_Y = 468;
+      const GRAVITY = 1850;
+
+      const canvas = $("#game-canvas");
+      const ctx = canvas.getContext("2d");
+
+      // Girdi durumu (Klavye + Çoklu Dokunma)
+      const inputState = {
+        left: false,
+        right: false,
+        up: false,
+        down: false,
+        punch: false,
+        kick: false,
+        special: false
+      };
+
+      const game = {
+        running: false,
+        paused: false,
+        lastTime: 0,
+        phase: "intro", // "intro" | "fight" | "ko" | "roundOver" | "matchOver"
+        phaseTimer: 0,
+        roundNum: 1,
+        roundTime: 60,
+        hitstop: 0,
+        shake: 0,
+        slowMo: 1,
+        bannerText: "",
+        bannerSub: "",
+        p1: null,
+        p2: null,
+        projectiles: [],
+        particles: [],
+        popups: [],
+        aiTimer: 0,
+        aiAction: "idle"
+      };
+
+      function createFighter(charData, isP1) {
+        const st = STYLE_STATS[charData.style] || STYLE_STATS.balanced;
+        return {
+          char: charData,
+          stats: st,
+          isP1,
+          x: isP1 ? 250 : LOGICAL_W - 250,
+          y: GROUND_Y,
+          vx: 0,
+          vy: 0,
+          facing: isP1 ? 1 : -1,
+          hp: st.hp,
+          maxHp: st.hp,
+          special: 20, // Başlangıçta biraz öfke barı
+          roundsWon: 0,
+          state: "idle", // idle, walk, jump, block, punch, kick, special, hurt, ko, win
+          stateTimer: 0,
+          attackHitDone: false,
+          cooldown: 0,
+          animTime: 0,
+          speechText: "",
+          speechTimer: 0
+        };
+      }
+
+      function startMatch(p1Char, p2Char, resetRounds = true) {
+        const prevP1Wins = (!resetRounds && game.p1) ? game.p1.roundsWon : 0;
+        const prevP2Wins = (!resetRounds && game.p2) ? game.p2.roundsWon : 0;
+
+        game.p1 = createFighter(p1Char, true);
+        game.p2 = createFighter(p2Char, false);
+        game.p1.roundsWon = prevP1Wins;
+        game.p2.roundsWon = prevP2Wins;
+
+        if (resetRounds) game.roundNum = 1;
+        startRound();
+      }
+
+      function startRound() {
+        const p1Wins = game.p1.roundsWon;
+        const p2Wins = game.p2.roundsWon;
+        const p1Sp = Math.min(100, game.p1.special);
+        const p2Sp = Math.min(100, game.p2.special);
+
+        game.p1 = createFighter(game.p1.char, true);
+        game.p2 = createFighter(game.p2.char, false);
+        game.p1.roundsWon = p1Wins;
+        game.p2.roundsWon = p2Wins;
+        game.p1.special = Math.max(20, p1Sp);
+        game.p2.special = Math.max(20, p2Sp);
+
+        game.projectiles = [];
+        game.particles = [];
+        game.popups = [];
+        game.roundTime = 60;
+        game.hitstop = 0;
+        game.shake = 0;
+        game.slowMo = 1;
+        game.phase = "intro";
+        game.phaseTimer = 1.6;
+        game.bannerText = `RAUND ${game.roundNum}`;
+        game.bannerSub = "HAZIR OL!";
+        game.paused = false;
+
+        $("#fight-overlay").classList.remove("active");
+        setupFightHUD();
+        updateHUD();
+        SoundFX.bell();
+
+        if (!game.running) {
+          game.running = true;
+          game.lastTime = performance.now();
+          requestAnimationFrame(gameLoop);
+        }
+      }
+
+      function setupFightHUD() {
+        $("#hud-p1-name").textContent = game.p1.char.name;
+        $("#hud-p2-name").textContent = game.p2.char.name;
+        $("#hud-p1-avatar").innerHTML = renderAvatarHTML(game.p1.char);
+        $("#hud-p2-avatar").innerHTML = renderAvatarHTML(game.p2.char);
+      }
+
+      function updateHUD() {
+        if (!game.p1 || !game.p2) return;
+        const p1Pct = Math.max(0, (game.p1.hp / game.p1.maxHp) * 100);
+        const p2Pct = Math.max(0, (game.p2.hp / game.p2.maxHp) * 100);
+
+        $("#hud-p1-hp").style.width = p1Pct + "%";
+        $("#hud-p1-trail").style.width = p1Pct + "%";
+        $("#hud-p1-hp").classList.toggle("low", p1Pct < 28);
+
+        $("#hud-p2-hp").style.width = p2Pct + "%";
+        $("#hud-p2-trail").style.width = p2Pct + "%";
+        $("#hud-p2-hp").classList.toggle("low", p2Pct < 28);
+
+        $("#hud-p1-sp").style.width = Math.min(100, game.p1.special) + "%";
+        $("#hud-p2-sp").style.width = Math.min(100, game.p2.special) + "%";
+
+        $("#hud-timer").textContent = Math.ceil(game.roundTime);
+
+        const p1Dots = $("#hud-p1-dots").children;
+        const p2Dots = $("#hud-p2-dots").children;
+        for (let i = 0; i < 2; i++) {
+          p1Dots[i].classList.toggle("won", i < game.p1.roundsWon);
+          p2Dots[i].classList.toggle("won", i < game.p2.roundsWon);
+        }
+
+        $("#btn-touch-special").classList.toggle("ready", game.p1.special >= 100);
+      }
+
+      /* =========================================================
+         7. DÖVÜŞÇÜ AKSİYONLARI, ÇARPIŞMA & YAPAY ZEKA
+         ========================================================= */
+      function spawnPopup(x, y, text, color = "#fde047") {
+        game.popups.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+      }
+
+      function spawnSparks(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 90 + Math.random() * 240;
+          game.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            color,
+            size: 4 + Math.random() * 5,
+            life: 0.35 + Math.random() * 0.25
+          });
+        }
+      }
+
+      function triggerAttack(f, type) {
+        if (f.cooldown > 0 || f.state === "hurt" || f.state === "ko") return;
+        if (type === "special") {
+          if (f.special < 100) return;
+          f.special = 0;
+          f.state = "special";
+          f.stateTimer = 0.42;
+          f.cooldown = 0.55;
+          f.attackHitDone = false;
+          f.speechText = f.char.taunt || f.char.specialName;
+          f.speechTimer = 1.6;
+          SoundFX.special();
+          spawnPopup(f.x, f.y - 165, "SÜPER!", "#fbbf24");
+
+          // Fırlatılan özel cisim
+          game.projectiles.push({
+            owner: f,
+            x: f.x + f.facing * 48,
+            y: f.y - 82,
+            vx: f.facing * 640,
+            type: f.char.projectile || "terlik",
+            rot: 0,
+            dmg: 22,
+            life: 1.8
+          });
+          return;
+        }
+
+        f.state = type; // "punch" | "kick"
+        f.stateTimer = type === "punch" ? 0.24 : 0.34;
+        f.cooldown = type === "punch" ? 0.28 : 0.42;
+        f.attackHitDone = false;
+        SoundFX.whoosh();
+      }
+
+      function applyHit(attacker, defender, dmg, knockback, isHeavy) {
+        const isBlocking = defender.state === "block" &&
+          ((attacker.x < defender.x && defender.facing === -1) ||
+           (attacker.x > defender.x && defender.facing === 1));
+
+        const finalDmg = isBlocking ? Math.max(2, Math.round(dmg * 0.22)) : dmg;
+        defender.hp = Math.max(0, defender.hp - finalDmg);
+        attacker.special = Math.min(100, attacker.special + (isBlocking ? 6 : 14) * attacker.stats.spGain);
+        defender.special = Math.min(100, defender.special + (isBlocking ? 8 : 12) * defender.stats.spGain);
+
+        const hitX = (attacker.x + defender.x) / 2;
+        const hitY = defender.y - 85;
+
+        if (isBlocking) {
+          defender.vx = attacker.facing * (knockback * 0.45);
+          SoundFX.block();
+          spawnSparks(hitX, hitY, "#38bdf8", 7);
+          spawnPopup(hitX, hitY - 25, "BLOK!", "#38bdf8");
+        } else {
+          defender.state = "hurt";
+          defender.stateTimer = isHeavy ? 0.32 : 0.2;
+          defender.vx = attacker.facing * knockback;
+          if (isHeavy) defender.vy = -240;
+          game.hitstop = isHeavy ? 0.08 : 0.04;
+          game.shake = isHeavy ? 11 : 5;
+          if (isHeavy) SoundFX.kick(); else SoundFX.punch();
+          spawnSparks(hitX, hitY, isHeavy ? "#f97316" : "#fde047", isHeavy ? 14 : 9);
+          const words = isHeavy ? ["KÜT!", "BAM!", "GÜM!"] : ["PAT!", "ÇAT!", "TAK!"];
+          spawnPopup(hitX, hitY - 25, words[Math.floor(Math.random() * words.length)], isHeavy ? "#f97316" : "#fde047");
+        }
+
+        if (defender.hp <= 0) {
+          defender.state = "ko";
+          defender.vy = -340;
+          defender.vx = attacker.facing * 280;
+          attacker.state = "win";
+          attacker.speechText = attacker.char.taunt || "Şampiyon benim!";
+          attacker.speechTimer = 2.4;
+          game.phase = "ko";
+          game.phaseTimer = 2.0;
+          game.slowMo = 0.28;
+          game.shake = 16;
+          game.bannerText = "NAKAVT!";
+          game.bannerSub = `${attacker.char.name} KAZANDI!`;
+          SoundFX.ko();
+        }
+      }
+
+      function updateFighter(f, opp, ctrl, dt) {
+        f.animTime += dt;
+        if (f.cooldown > 0) f.cooldown -= dt;
+        if (f.speechTimer > 0) f.speechTimer -= dt;
+
+        // Rakibe doğru dön (havada veya saldırırken değilse)
+        if (f.state === "idle" || f.state === "walk" || f.state === "block") {
+          f.facing = opp.x >= f.x ? 1 : -1;
+        }
+
+        if (f.stateTimer > 0) {
+          f.stateTimer -= dt;
+          if (f.stateTimer <= 0 && f.state !== "ko" && f.state !== "win") {
+            f.state = "idle";
+          }
+        }
+
+        // Kontrol işleme (sadece dövüş fazında ve uygun durumdaysa)
+        const canAct = game.phase === "fight" && f.state !== "hurt" && f.state !== "ko" && f.state !== "punch" && f.state !== "kick" && f.state !== "special";
+        if (canAct) {
+          if (ctrl.special && f.special >= 100) {
+            triggerAttack(f, "special");
+          } else if (ctrl.kick) {
+            triggerAttack(f, "kick");
+          } else if (ctrl.punch) {
+            triggerAttack(f, "punch");
+          } else if (ctrl.down && f.y >= GROUND_Y - 1) {
+            f.state = "block";
+            f.vx *= 0.6;
+          } else {
+            let moveDir = 0;
+            if (ctrl.left) moveDir -= 1;
+            if (ctrl.right) moveDir += 1;
+            f.vx = moveDir * f.stats.speed;
+
+            if (ctrl.up && f.y >= GROUND_Y - 1) {
+              f.vy = -f.stats.jump;
+              f.state = "jump";
+              SoundFX.jump();
+            } else if (f.y >= GROUND_Y - 1) {
+              f.state = moveDir !== 0 ? "walk" : "idle";
+            }
+          }
+        } else {
+          // Sürtünme
+          f.vx *= Math.pow(0.05, dt);
+        }
+
+        // Fizik
+        f.vy += GRAVITY * dt;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+
+        if (f.y >= GROUND_Y) {
+          f.y = GROUND_Y;
+          f.vy = 0;
+          if (f.state === "jump") f.state = "idle";
+        }
+
+        // Arena sınırları
+        f.x = Math.max(68, Math.min(LOGICAL_W - 68, f.x));
+
+        // Saldırı vuruş kontrolü
+        if ((f.state === "punch" || f.state === "kick") && !f.attackHitDone && f.stateTimer < 0.18) {
+          const reach = f.state === "punch" ? 96 : 114;
+          const dx = (opp.x - f.x) * f.facing;
+          const dy = Math.abs(opp.y - f.y);
+          if (dx > 10 && dx < reach && dy < 75) {
+            f.attackHitDone = true;
+            const dmg = f.state === "punch" ? f.stats.punchDmg : f.stats.kickDmg;
+            applyHit(f, opp, dmg, f.state === "kick" ? 260 : 150, f.state === "kick");
+          }
+        }
+      }
+
+      function computeAI(ai, player, dt) {
+        const ctrl = { left: false, right: false, up: false, down: false, punch: false, kick: false, special: false };
+        if (game.phase !== "fight") return ctrl;
+
+        const diffCfg = {
+          easy:   { react: 0.36, aggro: 0.42, blockChance: 0.15 },
+          normal: { react: 0.22, aggro: 0.65, blockChance: 0.35 },
+          hard:   { react: 0.12, aggro: 0.85, blockChance: 0.58 }
+        }[appState.difficulty];
+
+        game.aiTimer -= dt;
+        const dist = Math.abs(player.x - ai.x);
+        const dirToPlayer = player.x > ai.x ? 1 : -1;
+
+        if (game.aiTimer <= 0) {
+          game.aiTimer = diffCfg.react * (0.7 + Math.random() * 0.6);
+
+          if (ai.special >= 100 && dist > 150 && Math.random() < 0.65) {
+            game.aiAction = "special";
+          } else if ((player.state === "punch" || player.state === "kick") && dist < 130 && Math.random() < diffCfg.blockChance) {
+            game.aiAction = "block";
+          } else if (dist < 105) {
+            const r = Math.random();
+            if (r < diffCfg.aggro * 0.55) game.aiAction = "punch";
+            else if (r < diffCfg.aggro) game.aiAction = "kick";
+            else game.aiAction = "retreat";
+          } else if (dist > 110) {
+            game.aiAction = Math.random() < 0.12 ? "jumpIn" : "approach";
+          } else {
+            game.aiAction = "idle";
+          }
+        }
+
+        if (game.aiAction === "approach") {
+          if (dirToPlayer < 0) ctrl.left = true; else ctrl.right = true;
+        } else if (game.aiAction === "retreat") {
+          if (dirToPlayer < 0) ctrl.right = true; else ctrl.left = true;
+        } else if (game.aiAction === "jumpIn") {
+          ctrl.up = true;
+          if (dirToPlayer < 0) ctrl.left = true; else ctrl.right = true;
+          game.aiAction = "approach";
+        } else if (game.aiAction === "block") {
+          ctrl.down = true;
+        } else if (game.aiAction === "punch") {
+          ctrl.punch = true;
+          game.aiAction = "idle";
+        } else if (game.aiAction === "kick") {
+          ctrl.kick = true;
+          game.aiAction = "idle";
+        } else if (game.aiAction === "special") {
+          ctrl.special = true;
+          game.aiAction = "idle";
+        }
+
+        return ctrl;
+      }
+
+      /* =========================================================
+         8. ANA OYUN DÖNGÜSÜ (60 FPS)
+         ========================================================= */
+      function gameLoop(now) {
+        if (!game.running) return;
+        let rawDt = Math.min((now - game.lastTime) / 1000, 0.05);
+        game.lastTime = now;
+
+        if (!game.paused) {
+          updateGame(rawDt);
+        }
+        renderGame();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function updateGame(rawDt) {
+        if (game.hitstop > 0) {
+          game.hitstop -= rawDt;
+          return;
+        }
+
+        const dt = rawDt * game.slowMo;
+        if (game.shake > 0) game.shake = Math.max(0, game.shake - rawDt * 35);
+
+        // Faz yönetimi
+        if (game.phase === "intro") {
+          game.phaseTimer -= rawDt;
+          if (game.phaseTimer < 0.6) {
+            game.bannerText = "DÖVÜŞ!";
+            game.bannerSub = "";
+          }
+          if (game.phaseTimer <= 0) {
+            game.phase = "fight";
+            game.bannerText = "";
+          }
+        } else if (game.phase === "fight") {
+          game.roundTime = Math.max(0, game.roundTime - dt);
+          if (game.roundTime <= 0) {
+            // Süre bitti: Can yüzdesi yüksek olan kazanır
+            const p1Ratio = game.p1.hp / game.p1.maxHp;
+            const p2Ratio = game.p2.hp / game.p2.maxHp;
+            const winner = p1Ratio >= p2Ratio ? game.p1 : game.p2;
+            game.phase = "ko";
+            game.phaseTimer = 1.6;
+            game.bannerText = "SÜRE DOLDU!";
+            game.bannerSub = `${winner.char.name} KAZANDI!`;
+            winner.state = "win";
+            SoundFX.bell();
+          }
+        } else if (game.phase === "ko") {
+          game.phaseTimer -= rawDt;
+          if (game.phaseTimer < 1.1) game.slowMo = 1;
+          if (game.phaseTimer <= 0) {
+            finishRound();
+          }
+        }
+
+        // Dövüşçüleri güncelle
+        const aiCtrl = computeAI(game.p2, game.p1, dt);
+        updateFighter(game.p1, game.p2, inputState, dt);
+        updateFighter(game.p2, game.p1, aiCtrl, dt);
+
+        // Karakterlerin üst üste binmesini engelle
+        const overlap = 56 - Math.abs(game.p1.x - game.p2.x);
+        if (overlap > 0 && Math.abs(game.p1.y - game.p2.y) < 70) {
+          const push = overlap / 2;
+          if (game.p1.x < game.p2.x) {
+            game.p1.x -= push;
+            game.p2.x += push;
+          } else {
+            game.p1.x += push;
+            game.p2.x -= push;
+          }
+        }
+
+        // Fırlatılan özel cisimler
+        for (let i = game.projectiles.length - 1; i >= 0; i--) {
+          const p = game.projectiles[i];
+          p.x += p.vx * dt;
+          p.rot += dt * 14 * Math.sign(p.vx);
+          p.life -= dt;
+
+          const target = p.owner === game.p1 ? game.p2 : game.p1;
+          if (Math.abs(p.x - target.x) < 44 && Math.abs(p.y - (target.y - 75)) < 68 && target.state !== "ko") {
+            applyHit(p.owner, target, p.dmg, 300, true);
+            game.projectiles.splice(i, 1);
+            continue;
+          }
+          if (p.life <= 0 || p.x < -50 || p.x > LOGICAL_W + 50) {
+            game.projectiles.splice(i, 1);
+          }
+        }
+
+        // Parçacıklar & Çizgi roman yazıları
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const pt = game.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 600 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) game.particles.splice(i, 1);
+        }
+
+        for (let i = game.popups.length - 1; i >= 0; i--) {
+          const pop = game.popups[i];
+          pop.y -= 55 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) game.popups.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      function finishRound() {
+        const p1Won = (game.p1.hp / game.p1.maxHp) >= (game.p2.hp / game.p2.maxHp);
+        if (p1Won) game.p1.roundsWon++;
+        else game.p2.roundsWon++;
+        updateHUD();
+
+        if (game.p1.roundsWon >= 2 || game.p2.roundsWon >= 2) {
+          game.phase = "matchOver";
+          const winner = game.p1.roundsWon >= 2 ? game.p1 : game.p2;
+          SoundFX.victory();
+          showMatchOverOverlay(winner);
+        } else {
+          game.roundNum++;
+          startRound();
+        }
+      }
+
+      function showMatchOverOverlay(winner) {
+        const isPlayerWin = winner === game.p1;
+        const ov = $("#fight-overlay");
+        const btns = $("#ov-btns");
+        btns.innerHTML = "";
+
+        $("#ov-quote").style.display = "block";
+        $("#ov-quote").textContent = `"${winner.char.taunt || "Harika maçtı!"}"`;
+
+        if (appState.mode === "tournament") {
+          if (isPlayerWin) {
+            if (appState.tourneyRound < appState.tourneyOpponents.length - 1) {
+              $("#ov-title").textContent = `TUR ${appState.tourneyRound + 1} GEÇİLDİ!`;
+              $("#ov-subtitle").textContent = `${winner.char.name} bir üst tura yükseldi!`;
+              const nextBtn = document.createElement("button");
+              nextBtn.className = "btn btn-gold btn-md";
+              nextBtn.textContent = "Sonraki Rakip →";
+              nextBtn.onclick = () => {
+                appState.tourneyRound++;
+                startMatch(getCharById(appState.p1Id), appState.tourneyOpponents[appState.tourneyRound], true);
+              };
+              btns.appendChild(nextBtn);
+            } else {
+              $("#ov-title").textContent = "🏆 EVİN ŞAMPİYONU!";
+              $("#ov-subtitle").textContent = `${winner.char.name} tüm aileyi yendi ve kupayı aldı!`;
+              const againBtn = document.createElement("button");
+              againBtn.className = "btn btn-gold btn-md";
+              againBtn.textContent = "Yeni Turnuva";
+              againBtn.onclick = () => startTournament();
+              btns.appendChild(againBtn);
+            }
+          } else {
+            $("#ov-title").textContent = "TURNUVADAN ELENDİN!";
+            $("#ov-subtitle").textContent = `${winner.char.name} bu sefer daha güçlü çıktı.`;
+            const retryBtn = document.createElement("button");
+            retryBtn.className = "btn btn-gold btn-md";
+            retryBtn.textContent = "Tekrar Dene";
+            retryBtn.onclick = () => startMatch(game.p1.char, game.p2.char, true);
+            btns.appendChild(retryBtn);
+          }
+        } else {
+          $("#ov-title").textContent = `🏆 ${winner.char.name} KAZANDI!`;
+          $("#ov-subtitle").textContent = isPlayerWin ? "Harika bir galibiyet!" : "Rövanş zamanı!";
+          const rematchBtn = document.createElement("button");
+          rematchBtn.className = "btn btn-gold btn-md";
+          rematchBtn.textContent = "🔄 Rövanş";
+          rematchBtn.onclick = () => startMatch(game.p1.char, game.p2.char, true);
+          btns.appendChild(rematchBtn);
+        }
+
+        const selBtn = document.createElement("button");
+        selBtn.className = "btn btn-ghost btn-md";
+        selBtn.textContent = "Karakter Seç";
+        selBtn.onclick = () => {
+          game.running = false;
+          ov.classList.remove("active");
+          openSelectScreen(appState.mode);
+        };
+        btns.appendChild(selBtn);
+
+        ov.classList.add("active");
+      }
+
+      /* =========================================================
+         9. ARENA & KARAKTER ÇİZİM MOTORU (CANVAS 2D)
+         ========================================================= */
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+      }
+
+      function renderGame() {
+        ctx.save();
+        ctx.fillStyle = "#0b0d1b";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Mantıksal 960x540 alanı ekrana sığdır (contain/cover dengeli)
+        const scale = Math.min(canvas.width / LOGICAL_W, canvas.height / LOGICAL_H);
+        const offsetX = (canvas.width - LOGICAL_W * scale) / 2;
+        const offsetY = (canvas.height - LOGICAL_H * scale) / 2;
+
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scale, scale);
+
+        // Ekran sarsıntısı
+        if (game.shake > 0) {
+          ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
+        }
+
+        // 1. Arena Arka Planı
+        drawArena(appState.arena);
+
+        // 2. Dövüşçüler
+        drawFighter(game.p1);
+        drawFighter(game.p2);
+
+        // 3. Fırlatılan Özel Cisimler
+        game.projectiles.forEach(drawProjectile);
+
+        // 4. Parçacıklar
+        game.particles.forEach((pt) => {
+          ctx.globalAlpha = Math.max(0, pt.life * 2);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // 5. Çizgi Roman Efekt Yazıları
+        game.popups.forEach((pop) => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, pop.life / (pop.maxLife * 0.5));
+          ctx.font = "900 30px sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "#111827";
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        });
+
+        // 6. Orta Duyuru (RAUND 1 / DÖVÜŞ! / NAKAVT!)
+        if (game.bannerText) {
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.font = "900 66px sans-serif";
+          ctx.lineWidth = 10;
+          ctx.strokeStyle = "#111827";
+          ctx.strokeText(game.bannerText, LOGICAL_W / 2, LOGICAL_H / 2 - 15);
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillText(game.bannerText, LOGICAL_W / 2, LOGICAL_H / 2 - 15);
+
+          if (game.bannerSub) {
+            ctx.font = "800 28px sans-serif";
+            ctx.lineWidth = 6;
+            ctx.strokeText(game.bannerSub, LOGICAL_W / 2, LOGICAL_H / 2 + 32);
+            ctx.fillStyle = "#fff";
+            ctx.fillText(game.bannerSub, LOGICAL_W / 2, LOGICAL_H / 2 + 32);
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawArena(type) {
+        if (type === "livingroom") {
+          // Duvar
+          const wallGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+          wallGrad.addColorStop(0, "#fef3c7");
+          wallGrad.addColorStop(1, "#fde68a");
+          ctx.fillStyle = wallGrad;
+          ctx.fillRect(0, 0, LOGICAL_W, GROUND_Y);
+
+          // Duvar saati
+          ctx.fillStyle = "#fff";
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(480, 140, 32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(480, 140); ctx.lineTo(480, 120);
+          ctx.moveTo(480, 140); ctx.lineTo(496, 146);
+          ctx.stroke();
+
+          // Aile çerçevesi
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(150, 110, 110, 82);
+          ctx.fillStyle = "#bae6fd";
+          ctx.fillRect(158, 118, 94, 66);
+          ctx.fillStyle = "#1e3a8a";
+          ctx.beginPath(); ctx.arc(185, 148, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath(); ctx.arc(220, 152, 10, 0, Math.PI * 2); ctx.fill();
+
+          // TV Ünitesi
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(700, 210, 170, 105);
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(708, 218, 154, 89);
+          ctx.fillStyle = "#78350f";
+          ctx.fillRect(680, 315, 210, 95);
+
+          // Koltuk
+          ctx.fillStyle = "#b91c1c";
+          ctx.fillRect(160, 285, 340, 125);
+          ctx.fillStyle = "#991b1b";
+          ctx.fillRect(145, 325, 35, 85);
+          ctx.fillRect(480, 325, 35, 85);
+
+          // Parke Zemin
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(0, GROUND_Y - 58, LOGICAL_W, LOGICAL_H - GROUND_Y + 58);
+
+          // Türk Halısı
+          ctx.fillStyle = "#7f1d1d";
+          ctx.fillRect(110, GROUND_Y - 36, LOGICAL_W - 220, 84);
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(122, GROUND_Y - 26, LOGICAL_W - 244, 64);
+        } else if (type === "balcony") {
+          // Akşam Gökyüzü
+          const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+          sky.addColorStop(0, "#1e1b4b");
+          sky.addColorStop(0.55, "#7c2d12");
+          sky.addColorStop(1, "#f59e0b");
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, LOGICAL_W, GROUND_Y);
+
+          // Şehir Silueti
+          ctx.fillStyle = "#1e1b4b";
+          [60, 140, 250, 380, 520, 650, 790].forEach((bx, idx) => {
+            const h = 110 + (idx % 3) * 45;
+            ctx.fillRect(bx, GROUND_Y - 60 - h, 85, h + 60);
+          });
+
+          // Balkon Işıkları
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 85);
+          ctx.quadraticCurveTo(LOGICAL_W / 2, 135, LOGICAL_W, 85);
+          ctx.stroke();
+          for (let i = 1; i < 12; i++) {
+            const lx = (LOGICAL_W / 12) * i;
+            const ly = 85 + Math.sin((i / 12) * Math.PI) * 26;
+            ctx.fillStyle = i % 2 === 0 ? "#fde047" : "#fb923c";
+            ctx.beginPath();
+            ctx.arc(lx, ly + 6, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Balkon Korkuluğu
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(0, 330); ctx.lineTo(LOGICAL_W, 330);
+          ctx.stroke();
+          for (let x = 20; x < LOGICAL_W; x += 48) {
+            ctx.beginPath();
+            ctx.moveTo(x, 330); ctx.lineTo(x, GROUND_Y - 45);
+            ctx.stroke();
+          }
+
+          // Balkon Zemini
+          ctx.fillStyle = "#475569";
+          ctx.fillRect(0, GROUND_Y - 45, LOGICAL_W, LOGICAL_H - GROUND_Y + 45);
+        } else {
+          // Mahalle Sokağı
+          const night = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+          night.addColorStop(0, "#090d1f");
+          night.addColorStop(1, "#1e293b");
+          ctx.fillStyle = night;
+          ctx.fillRect(0, 0, LOGICAL_W, GROUND_Y);
+
+          // Yıldızlar
+          ctx.fillStyle = "#fef08a";
+          for (let i = 0; i < 30; i++) {
+            ctx.fillRect((i * 97) % LOGICAL_W, (i * 53) % 180, 3, 3);
+          }
+
+          // Apartmanlar
+          const bColors = ["#334155", "#475569", "#1e293b", "#3f3f46"];
+          for (let i = 0; i < 5; i++) {
+            ctx.fillStyle = bColors[i % bColors.length];
+            ctx.fillRect(i * 200, 170 + (i % 2) * 35, 185, GROUND_Y - 170);
+            ctx.fillStyle = "#fde047";
+            for (let wy = 210; wy < 360; wy += 45) {
+              ctx.fillRect(i * 200 + 30, wy, 28, 28);
+              ctx.fillRect(i * 200 + 100, wy, 28, 28);
+            }
+          }
+
+          // Sokak Lambaları
+          [220, 740].forEach((sx) => {
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(sx - 5, 160, 10, GROUND_Y - 160);
+            ctx.fillStyle = "rgba(253, 224, 71, 0.22)";
+            ctx.beginPath();
+            ctx.moveTo(sx, 165);
+            ctx.lineTo(sx - 90, GROUND_Y);
+            ctx.lineTo(sx + 90, GROUND_Y);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // Arnavut Kaldırımı
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(0, GROUND_Y - 40, LOGICAL_W, LOGICAL_H - GROUND_Y + 40);
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, GROUND_Y - 40); ctx.lineTo(LOGICAL_W, GROUND_Y - 40);
+          ctx.stroke();
+        }
+      }
+
+      function drawFighter(f) {
+        const col = COLOR_PALETTE[f.char.colorIndex || 0];
+        ctx.save();
+        ctx.translate(f.x, f.y);
+
+        // Gölge
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 36, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Konuşma Balonu (Replik)
+        if (f.speechTimer > 0 && f.speechText) {
+          ctx.save();
+          ctx.font = "800 15px sans-serif";
+          const tw = ctx.measureText(f.speechText).width + 22;
+          const bx = -tw / 2;
+          const by = -188;
+          ctx.fillStyle = "#fff";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, tw, 30, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#111827";
+          ctx.textAlign = "center";
+          ctx.fillText(f.speechText, 0, by + 20);
+          ctx.restore();
+        }
+
+        // Yön
+        ctx.scale(f.facing, 1);
+
+        // Duruma göre vücut açısı ve salınım
+        const walkSwing = f.state === "walk" ? Math.sin(f.animTime * 16) * 16 : 0;
+        const bounce = f.state === "win" ? Math.abs(Math.sin(f.animTime * 10)) * 16 : (f.state === "idle" ? Math.sin(f.animTime * 5) * 3 : 0);
+        const crouch = f.state === "block" ? 16 : 0;
+
+        if (f.state === "ko") {
+          ctx.translate(0, -18);
+          ctx.rotate(-Math.PI / 2);
+        } else if (f.state === "hurt") {
+          ctx.rotate(-0.22);
+        }
+
+        ctx.translate(0, -bounce + crouch);
+
+        // Bacaklar
+        ctx.lineCap = "round";
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = col.secondary;
+
+        // Arka Bacak
+        ctx.beginPath();
+        ctx.moveTo(-10, -45);
+        ctx.lineTo(-14 - walkSwing, -6);
+        ctx.stroke();
+
+        // Ön Bacak (Tekme animasyonu)
+        ctx.beginPath();
+        ctx.moveTo(10, -45);
+        if (f.state === "kick") {
+          ctx.lineTo(68, -62);
+        } else {
+          ctx.lineTo(14 + walkSwing, -6);
+        }
+        ctx.stroke();
+
+        // Gövde
+        ctx.fillStyle = col.primary;
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(-24, -104, 48, 64, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Kemer / Şerit
+        ctx.fillStyle = col.secondary;
+        ctx.fillRect(-22, -56, 44, 10);
+
+        // Ön Kol (Yumruk / Blok / Özel)
+        ctx.lineWidth = 13;
+        ctx.strokeStyle = "#fca5a5";
+        ctx.beginPath();
+        ctx.moveTo(8, -92);
+        if (f.state === "punch") {
+          ctx.lineTo(68, -92);
+        } else if (f.state === "special") {
+          ctx.lineTo(54, -102);
+        } else if (f.state === "block") {
+          ctx.lineTo(28, -110);
+        } else {
+          ctx.lineTo(24, -70);
+        }
+        ctx.stroke();
+
+        // Eldiven / Yumruk ucu
+        ctx.fillStyle = "#ef4444";
+        const fistX = f.state === "punch" ? 70 : (f.state === "special" ? 56 : (f.state === "block" ? 30 : 26));
+        const fistY = f.state === "punch" ? -92 : (f.state === "special" ? -102 : (f.state === "block" ? -110 : -70));
+        ctx.beginPath();
+        ctx.arc(fistX, fistY, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // KAFA (Yüklenen Fotoğraf veya Çizgi Film Yüzü)
+        const headY = -132;
+        const headR = 27;
+        const cachedImg = imageCache.get(f.char.id);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, headY, headR, 0, Math.PI * 2);
+        ctx.closePath();
+
+        if (cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0) {
+          ctx.clip();
+          ctx.drawImage(cachedImg, -headR, headY - headR, headR * 2, headR * 2);
+        } else {
+          ctx.fillStyle = "#fed7aa";
+          ctx.fill();
+          // Gözler
+          ctx.fillStyle = "#111827";
+          ctx.beginPath();
+          ctx.arc(10, headY - 4, 3.5, 0, Math.PI * 2);
+          ctx.arc(-2, headY - 4, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Ağız
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          if (f.state === "hurt" || f.state === "ko") {
+            ctx.arc(5, headY + 10, 5, 0, Math.PI * 2);
+          } else {
+            ctx.moveTo(-2, headY + 9);
+            ctx.lineTo(12, headY + 9);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Kafa Çerçevesi
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, headY, headR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Aksesuarlar
+        drawAccessory(f.char.accessory, headY, headR);
+
+        ctx.restore();
+      }
+
+      function drawAccessory(acc, headY, r) {
+        if (acc === "biyik") {
+          ctx.fillStyle = "#1e1b4b";
+          ctx.beginPath();
+          ctx.ellipse(6, headY + 7, 13, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (acc === "gozluk") {
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 3;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+          ctx.fillRect(-10, headY - 10, 12, 9);
+          ctx.fillRect(6, headY - 10, 12, 9);
+          ctx.strokeRect(-10, headY - 10, 12, 9);
+          ctx.strokeRect(6, headY - 10, 12, 9);
+        } else if (acc === "sacbandi") {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-r + 1, headY - 18, r * 2 - 2, 8);
+        } else if (acc === "sapka") {
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath();
+          ctx.arc(0, headY - 12, r - 1, Math.PI, 0);
+          ctx.fill();
+          ctx.fillRect(-r + 4, headY - 16, r * 2 + 12, 6);
+        } else if (acc === "topuz") {
+          // Üst topuz ve saç çizgisi
+          ctx.fillStyle = "#3b1f16";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(-8, headY - r - 4, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, headY - 4, r, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.fill();
+          // Toka
+          ctx.fillStyle = "#f43f5e";
+          ctx.fillRect(-15, headY - r + 1, 14, 5);
+        } else if (acc === "uzunsac") {
+          // Uzun dalgalı saç (arkadan sarkan + kahkül)
+          ctx.fillStyle = "#451a03";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(-r - 8, headY - 14, 18, 52, 9);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, headY - 4, r, Math.PI * 1.0, Math.PI * 2.0);
+          ctx.fill();
+        } else if (acc === "fiyonk") {
+          // Saç + pembe fiyonk
+          ctx.fillStyle = "#78350f";
+          ctx.beginPath();
+          ctx.arc(0, headY - 4, r, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.fill();
+          ctx.fillStyle = "#ec4899";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-4, headY - r + 2);
+          ctx.lineTo(-18, headY - r - 8);
+          ctx.lineTo(-16, headY - r + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-4, headY - r + 2);
+          ctx.lineTo(10, headY - r - 8);
+          ctx.lineTo(8, headY - r + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(-4, headY - r + 1, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (acc === "esarp") {
+          // Eşarp / Başörtüsü
+          ctx.fillStyle = "#9333ea";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(-2, headY, r + 2, Math.PI * 0.65, Math.PI * 1.95);
+          ctx.lineTo(12, headY - r + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.roundRect(-r - 4, headY + 10, 26, 20, 8);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      function drawProjectile(p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.font = "38px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(PROJECTILE_LABELS[p.type] || "🔥", 0, 0);
+        ctx.restore();
+      }
+
+      /* =========================================================
+         10. TURNUVA & OLAY DİNLEYİCİLERİ
+         ========================================================= */
+      function startTournament() {
+        const p1 = getCharById(appState.p1Id);
+        const others = roster.filter((c) => c.id !== p1.id);
+        // Karıştır ve 3 rakip seç
+        for (let i = others.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [others[i], others[j]] = [others[j], others[i]];
+        }
+        appState.tourneyOpponents = others.slice(0, 3);
+        while (appState.tourneyOpponents.length < 3) {
+          appState.tourneyOpponents.push(others[0] || p1);
+        }
+        appState.tourneyRound = 0;
+        showScreen("screen-fight");
+        resizeCanvas();
+        startMatch(p1, appState.tourneyOpponents[0], true);
+      }
+
+      // Menü Butonları
+      $("#btn-bypass-portrait").addEventListener("click", () => {
+        document.body.classList.add("bypass-portrait");
+      });
+
+      $("#btn-mode-quick").addEventListener("click", () => openSelectScreen("quick"));
+      $("#btn-mode-tourney").addEventListener("click", () => openSelectScreen("tournament"));
+      $("#btn-open-roster").addEventListener("click", () => openSelectScreen("quick"));
+
+      $("#btn-menu-sound").addEventListener("click", () => { SoundFX.toggleMute(); updateMuteIcons(); });
+      $("#btn-fight-mute").addEventListener("click", () => { SoundFX.toggleMute(); updateMuteIcons(); });
+
+      $("#btn-select-back").addEventListener("click", () => showScreen("screen-menu"));
+      $("#btn-add-char").addEventListener("click", () => openEditModal(null));
+
+      $("#btn-reset-chars").addEventListener("click", () => {
+        roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+        saveRoster();
+        appState.p1Id = roster[0].id;
+        appState.p2Id = roster[1].id;
+        renderRosterGrid();
+        updateSelectPreview();
+        showToast("Varsayılan aile karakterleri yüklendi!");
+      });
+
+      $("#slot-p1").addEventListener("click", () => { appState.selectingSlot = "p1"; updateSelectPreview(); });
+      $("#slot-p2").addEventListener("click", () => {
+        if (appState.mode === "quick") {
+          appState.selectingSlot = "p2";
+          updateSelectPreview();
+        }
+      });
+
+      $("#diff-pills").addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn");
+        if (!btn) return;
+        appState.difficulty = btn.dataset.diff;
+        $("#diff-pills").querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+
+      $("#arena-pills").addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn");
+        if (!btn) return;
+        appState.arena = btn.dataset.arena;
+        $("#arena-pills").querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+
+      $("#btn-start-fight").addEventListener("click", () => {
+        if (appState.mode === "tournament") {
+          startTournament();
+        } else {
+          showScreen("screen-fight");
+          resizeCanvas();
+          startMatch(getCharById(appState.p1Id), getCharById(appState.p2Id), true);
+        }
+      });
+
+      // Modal Butonları
+      $("#btn-upload-photo").addEventListener("click", () => $("#edit-photo-input").click());
+      $("#btn-remove-photo").addEventListener("click", () => {
+        appState.editingPhotoTemp = null;
+        updateEditPhotoPreview();
+      });
+      $("#edit-name").addEventListener("input", updateEditPhotoPreview);
+
+      const closeModal = () => $("#modal-edit").classList.remove("active");
+      $("#btn-close-modal").addEventListener("click", closeModal);
+      $("#btn-cancel-modal").addEventListener("click", closeModal);
+
+      $("#btn-save-char").addEventListener("click", () => {
+        const name = $("#edit-name").value.trim().toUpperCase() || "AİLE ÜYESİ";
+        const data = {
+          id: appState.editingId || ("char_" + Date.now()),
+          name,
+          style: $("#edit-style").value,
+          colorIndex: appState.editingColorTemp,
+          accessory: $("#edit-accessory").value,
+          projectile: $("#edit-projectile").value,
+          specialName: $("#edit-special-name").value.trim() || "Özel Darbe",
+          taunt: $("#edit-taunt").value.trim() || "Ben kazandım!",
+          photo: appState.editingPhotoTemp
+        };
+
+        if (appState.editingId) {
+          const idx = roster.findIndex((c) => c.id === appState.editingId);
+          if (idx >= 0) roster[idx] = data;
+        } else {
+          roster.push(data);
+        }
+        saveRoster();
+        renderRosterGrid();
+        updateSelectPreview();
+        closeModal();
+        showToast(`${name} kaydedildi!`);
+      });
+
+      $("#btn-delete-char").addEventListener("click", () => {
+        if (!appState.editingId || roster.length <= 2) return;
+        roster = roster.filter((c) => c.id !== appState.editingId);
+        saveRoster();
+        if (appState.p1Id === appState.editingId) appState.p1Id = roster[0].id;
+        if (appState.p2Id === appState.editingId) appState.p2Id = roster[1].id;
+        renderRosterGrid();
+        updateSelectPreview();
+        closeModal();
+        showToast("Karakter silindi.");
+      });
+
+      // Duraklatma Butonu
+      $("#btn-fight-pause").addEventListener("click", () => {
+        if (game.phase === "matchOver") return;
+        $("#ctrl-settings-panel").classList.remove("active");
+        game.paused = true;
+        $("#ov-title").textContent = "OYUN DURAKLATILDI";
+        $("#ov-subtitle").textContent = "Ne yapmak istersin?";
+        $("#ov-quote").style.display = "none";
+        const btns = $("#ov-btns");
+        btns.innerHTML = "";
+
+        const resumeBtn = document.createElement("button");
+        resumeBtn.className = "btn btn-gold btn-md";
+        resumeBtn.textContent = "▶ Devam Et";
+        resumeBtn.onclick = () => {
+          game.paused = false;
+          $("#fight-overlay").classList.remove("active");
+        };
+
+        const ctrlBtn = document.createElement("button");
+        ctrlBtn.className = "btn btn-ghost btn-md";
+        ctrlBtn.textContent = "⚙️ Tuş Ayarları";
+        ctrlBtn.onclick = () => {
+          $("#fight-overlay").classList.remove("active");
+          $("#ctrl-settings-panel").classList.add("active");
+        };
+
+        const exitBtn = document.createElement("button");
+        exitBtn.className = "btn btn-ghost btn-md";
+        exitBtn.textContent = "Karakter Seç";
+        exitBtn.onclick = () => {
+          game.running = false;
+          game.paused = false;
+          $("#fight-overlay").classList.remove("active");
+          openSelectScreen(appState.mode);
+        };
+
+        btns.append(resumeBtn, ctrlBtn, exitBtn);
+        $("#fight-overlay").classList.add("active");
+      });
+
+      // Canlı Tuş Ayarları Paneli Olayları
+      $("#btn-fight-settings").addEventListener("click", () => {
+        if (game.phase === "matchOver") return;
+        const panel = $("#ctrl-settings-panel");
+        const opening = !panel.classList.contains("active");
+        $("#fight-overlay").classList.remove("active");
+        panel.classList.toggle("active", opening);
+        game.paused = opening;
+      });
+
+      $("#btn-close-ctrl-settings").addEventListener("click", () => {
+        $("#ctrl-settings-panel").classList.remove("active");
+        game.paused = false;
+        saveCtrlSettings();
+      });
+
+      $("#btn-reset-ctrl-settings").addEventListener("click", () => {
+        ctrlSettings = { ...DEFAULT_CTRL_SETTINGS };
+        applyCtrlSettings();
+        saveCtrlSettings();
+        showToast("Tuş ayarları sıfırlandı.");
+      });
+
+      $("#slider-dpad-scale").addEventListener("input", (e) => {
+        ctrlSettings.dpadScale = Number(e.target.value);
+        applyCtrlSettings();
+      });
+
+      $("#slider-action-scale").addEventListener("input", (e) => {
+        ctrlSettings.actionScale = Number(e.target.value);
+        applyCtrlSettings();
+      });
+
+      $("#slider-ctrl-bottom").addEventListener("input", (e) => {
+        ctrlSettings.bottom = Number(e.target.value);
+        applyCtrlSettings();
+      });
+
+      $("#slider-ctrl-opacity").addEventListener("input", (e) => {
+        ctrlSettings.opacity = Number(e.target.value);
+        applyCtrlSettings();
+      });
+
+      // Çoklu Dokunma Kontrolleri (Pointer Events)
+      const activePointers = new Map();
+      document.querySelectorAll(".t-btn").forEach((btn) => {
+        const key = btn.dataset.key;
+        const press = (e) => {
+          e.preventDefault();
+          activePointers.set(e.pointerId, { btn, key });
+          inputState[key] = true;
+          btn.classList.add("pressed");
+        };
+        const release = (e) => {
+          const entry = activePointers.get(e.pointerId);
+          if (entry) {
+            inputState[entry.key] = false;
+            entry.btn.classList.remove("pressed");
+            activePointers.delete(e.pointerId);
+          }
+        };
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("pointerleave", release);
+      });
+
+      // Masaüstü Klavye Desteği
+      const KEY_MAP = {
+        ArrowLeft: "left", KeyA: "left",
+        ArrowRight: "right", KeyD: "right",
+        ArrowUp: "up", KeyW: "up",
+        ArrowDown: "down", KeyS: "down",
+        KeyJ: "punch", KeyZ: "punch",
+        KeyK: "kick", KeyX: "kick",
+        KeyL: "special", Space: "special"
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+        const mapped = KEY_MAP[e.code];
+        if (mapped) {
+          e.preventDefault();
+          inputState[mapped] = true;
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const mapped = KEY_MAP[e.code];
+        if (mapped) {
+          inputState[mapped] = false;
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 150));
+
+      // Başlatma
+      window.onload = () => {
+        loadRoster();
+        loadCtrlSettings();
+        updateMuteIcons();
+        resizeCanvas();
+      };
+    })();
+  </script>
+</body>
+</html>
